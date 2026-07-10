@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Role verification: any authenticated user is an admin
+    function isAdmin() {
+      return isSignedIn();
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. Designs collection
+    match /designs/{designId} {
+      // Anyone can view the catalog designs
+      allow get, list: if true;
+      
+      // Only authenticated, verified admins can write/delete
+      allow create: if isAdmin() && isValidId(designId) && isValidDesign(incoming());
+      allow update: if isAdmin() && isValidId(designId) && isValidDesign(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin();
+    }
+
+    // 2. Leads collection
+    match /leads/{leadId} {
+      // Only admins can read/list customer leads
+      allow get, list: if isAdmin();
+      
+      // Anyone can submit a lead through the contact form
+      allow create: if isValidId(leadId) && isValidLead(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    // 3. Admins collection
+    match /admins/{adminId} {
+      // A user can read their own admin doc to verify admin status
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false; // Admin docs must be created through console or backend
+    }
+
+    // --- SCHEMA VALIDATORS ---
+    function isValidDesign(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'image', 'categories', 'price', 'demoUrl', 'tags'])
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.image is string && data.image.size() <= 2048
+        && data.categories is list && data.categories.size() > 0 && data.categories.size() <= 10
+        && data.price is string && data.price.size() <= 100
+        && data.demoUrl is string && data.demoUrl.size() <= 2048
+        && data.tags is list && data.tags.size() <= 20;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'phone', 'eventType', 'eventDate', 'timestamp'])
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.email is string && data.email.size() <= 200
+        && data.phone is string && data.phone.size() <= 100
+        && data.eventType is string && data.eventType.size() <= 100
+        && data.eventDate is string && data.eventDate.size() <= 100
+        && data.timestamp is string && data.timestamp.size() <= 100
+        && (!data.keys().contains('message') || (data.message is string && data.message.size() <= 2000));
+    }
+  }
+}

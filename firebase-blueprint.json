@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "Design": {
+      "title": "Design",
+      "description": "An invitation website design in the catalog",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the design" },
+        "name": { "type": "string", "description": "Display name of the design" },
+        "description": { "type": "string", "description": "Full details and description of the design" },
+        "image": { "type": "string", "description": "URL of the design showcase image" },
+        "categories": { "type": "array", "description": "List of categories this design belongs to" },
+        "price": { "type": "string", "description": "The price of the invitation design" },
+        "demoUrl": { "type": "string", "description": "URL to preview the live design template" },
+        "tags": { "type": "array", "description": "Searchable tags for this design" },
+        "isFeatured": { "type": "boolean", "description": "Whether the design is highlighted on the home page" }
+      },
+      "required": ["id", "name", "description", "image", "categories", "price", "demoUrl", "tags"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A submitted lead from the contact form",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the lead" },
+        "name": { "type": "string", "description": "Full name of the contact" },
+        "email": { "type": "string", "description": "Email address of the contact" },
+        "phone": { "type": "string", "description": "Phone/WhatsApp number of the contact" },
+        "eventType": { "type": "string", "description": "The type of event being planned" },
+        "eventDate": { "type": "string", "description": "The planned date of the event" },
+        "message": { "type": "string", "description": "Optional custom message or requirements" },
+        "timestamp": { "type": "string", "description": "The date and time the lead was captured" }
+      },
+      "required": ["id", "name", "email", "phone", "eventType", "eventDate", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/designs/{designId}": {
+      "schema": "Design",
+      "description": "Collection of available invitation designs in the catalog"
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of captured customer leads and form submissions"
+    }
+  }
+}
